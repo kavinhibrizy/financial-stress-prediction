@@ -1,0 +1,28 @@
+# Virtual environments
+.venv/
+v6/.venv_cb/
+venv/
+env/
+
+# Python / Jupyter artifacts
+**/__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Training engine outputs & binary caches
+catboost_info/
+*.npy
+*.pkl
+*.npz
+
+# Competition raw datasets (download from Zindi)
+Train.csv
+Test.csv
+SampleSubmission.csv
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
