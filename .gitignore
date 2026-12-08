@@ -1,6 +1,5 @@
 # Virtual environments
 .venv/
-v6/.venv_cb/
 venv/
 env/
 
@@ -21,6 +20,18 @@ catboost_info/
 Train.csv
 Test.csv
 SampleSubmission.csv
+
+# Exclude historical experiment versions & old notebooks (keep only v9)
+v5/
+v6/
+v7/
+v8/
+StarterNotebook.ipynb
+ImprovedLiquidityStress.ipynb
+ImprovedLiquidityStress_v3.ipynb
+submission.csv
+submission_improved.csv
+submission_v3.csv
 
 # OS / Editor
 .DS_Store

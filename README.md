@@ -7,16 +7,16 @@
 
 End-to-end tabular ML & deep learning solution for the **Zindi Liquidity Stress Prediction Challenge**, predicting `liquidity_stress_next_30d` (whether a mobile money customer will experience liquidity stress within the next 30 days) from 6 months of transactional history (`m6` oldest → `m1` most recent).
 
-The complete, self-contained **v9** pipeline and all interactive analysis cells are packaged in [`ImprovedLiquidityStress_v9.ipynb`](ImprovedLiquidityStress_v9.ipynb).
+The complete, **100% self-contained** **v9** pipeline, forensics, Stage-2 calibration, and interactive visualizations are packaged in a single notebook: [`ImprovedLiquidityStress_v9.ipynb`](ImprovedLiquidityStress_v9.ipynb).
 
 ---
 
 ## Executive Summary
 
-- **Dataset Structure**: `40,000` training snapshots (`15.00%` positive rate, `184` columns) and `30,000` test snapshots (`183` columns) across `10,000` shared customers (`4` train + `3` test snapshots per customer), covering 7 transaction channels (`paybill`, `merchantpay`, `transfer_from_bank`, `mm_send`, `received`, `deposit`, `withdraw`) and 6 monthly average balances.
+- **Dataset Structure**: `40,000` training snapshots (`15.00%` positive rate, `184` columns) and `30,000` test snapshots (`183` columns) across `10,000` shared customers (`4` train + `3` test snapshots per customer), covering 7 transaction channels (`paybill`, `merchantpay`, `transfer_from_bank`, `mm_send`, `received`, `deposit`, `withdraw`) and 6 monthly average balances (see [`data_dictionary.csv`](data_dictionary.csv)).
 - **Competition Metric**:
   $$\text{Score} = 0.6 \times \left(1 - \frac{\text{LogLoss}}{0.595}\right) + 0.4 \times \text{ROC\_AUC}$$
-- **Strict Validation Protocol**: Fixed **5-Fold × 3-Repeat StratifiedKFold** (`REPEAT_SEEDS = [42, 1042, 2042]`, 15 paired folds). Every modeling and calibration decision is gated by paired 15-fold *t*-tests against the prior version without tuning on Public LB.
+- **Strict Validation Protocol**: Fixed **5-Fold × 3-Repeat StratifiedKFold** (`REPEAT_SEEDS = [42, 1042, 2042]`, 15 paired folds). Every modeling and calibration decision is gated by paired 15-fold *t*-tests against the `v8` baseline (`0.73804` CV / `0.74143` Public LB) without tuning on Public LB.
 - **Final `v9` Breakthrough (`0.73814` CV)**: Upgrading the base pool to 10-seed bagging (`LinLGB_10s`, `V4_LGB2_10s`, `V4_XGB1`) and replacing the supervised `PLR_35` neural member with **fold-clean semi-supervised knowledge distillation (`PLR35_PureDis_10s`)** boosted the neural family by **`+0.000412 ± 0.000083` (`t = +4.97`, `3/3` repeats)** and pushed the calibrated 4-family ensemble to **Bagged LogLoss `0.22852`**, **Bagged AUC `0.92147`**, **Bagged Score `0.73814`** (`+0.000101 ± 0.000041`, `t = +2.48`, `3/3` repeats over `v8`).
 
 ---
@@ -33,7 +33,7 @@ All submission files in [`v9/`](v9/) passed strict integrity verification (`(300
 
 ---
 
-## Visualizations & Experimental Progression (from `ImprovedLiquidityStress_v9.ipynb`)
+## Visualizations & Experimental Analysis (from `ImprovedLiquidityStress_v9.ipynb`)
 
 ### 1. Cross-Version Progression (`Starter → v9`) & V9 Model Ablations
 
@@ -41,16 +41,16 @@ All submission files in [`v9/`](v9/) passed strict integrity verification (`(300
 
 *Generated directly in Section 6 of [`ImprovedLiquidityStress_v9.ipynb`](ImprovedLiquidityStress_v9.ipynb).*
 
-| Version | Key Methodology / Milestone | CV Scope | Bagged LL | Bagged AUC | Bagged Score | Public LB (Verified) |
+| Milestone | Key Methodology | CV Scope | Bagged LL | Bagged AUC | Bagged Score | Public LB |
 |---|---|---|---:|---:|---:|---:|
-| [`StarterNotebook.ipynb`](StarterNotebook.ipynb) | Balanced Logistic Regression on raw features | 5-Fold (Rep 0) | 0.59746 | 0.75536 | 0.29967 | — |
-| [`ImprovedLiquidityStress.ipynb`](ImprovedLiquidityStress.ipynb) (`v2`) | 7-model tree/spline Logit Stack | 10-Fold | 0.22975 | 0.92101 | 0.73672 | — |
-| [`ImprovedLiquidityStress_v3.ipynb`](ImprovedLiquidityStress_v3.ipynb) (`v3`) | V4 Domain Features (`1,140` cols) + `LinLGB_30` + `PLR_35` + `V4_XGB1` + `V4_LGB2` + `SegStack` | 15-Fold Bag | 0.22914 | 0.92141 | 0.73750 | — |
-| [`v5/`](v5/results.md) | `0.1500` Target Prior-Shift Alignment (`c_test = -0.047767`) | 15-Fold Bag | 0.22902 | 0.92148 | 0.73764 | `0.741394549` |
-| [`v6/`](v6/results.md) | Per-Segment Stacker Slopes (`SegSlope`, `lam_slope=0.005`) | 15-Fold Bag | 0.22896 | 0.92149 | 0.73771 | — |
-| [`v7/`](v7/results.md) | 10-seed base + `PLR45Reg` Hybrid (`5` models) | 15-Fold Bag | 0.22892 | **0.92153** | 0.73777 | — |
-| [`v8/`](v8/results.md) | Strictly Monotone Cubic S-Curve Calibration (`MonoCubic`, `lam=5e-4`) | 15-Fold Bag | 0.22861 | 0.92143 | 0.73804 | `0.741428348` |
-| [`ImprovedLiquidityStress_v9.ipynb`](ImprovedLiquidityStress_v9.ipynb) (`v9`) | **`4m_10s` + Fold-Clean Semi-Supervised `PLR35_PureDis_10s` + Regularized `SegSlope` + `MonoCubic`** | 15-Fold Bag | **0.22852** | 0.92147 | **0.73814** | Pending Submit |
+| Starter Baseline | Balanced Logistic Regression on raw features | 5-Fold (Rep 0) | 0.59746 | 0.75536 | 0.29967 | — |
+| `v2` | 7-model tree/spline Logit Stack | 10-Fold | 0.22975 | 0.92101 | 0.73672 | — |
+| `v3` | V4 Domain Features (`1,140` cols) + `LinLGB_30` + `PLR_35` + `V4_XGB1` + `V4_LGB2` + `SegStack` | 15-Fold Bag | 0.22914 | 0.92141 | 0.73750 | — |
+| `v5` | `0.1500` Target Prior-Shift Alignment (`c_test = -0.047767`) | 15-Fold Bag | 0.22902 | 0.92148 | 0.73764 | `0.741394549` |
+| `v6` | Per-Segment Stacker Slopes (`SegSlope`, `lam_slope=0.005`) | 15-Fold Bag | 0.22896 | 0.92149 | 0.73771 | — |
+| `v7` | 10-seed base + `PLR45Reg` Hybrid (`5` models) | 15-Fold Bag | 0.22892 | **0.92153** | 0.73777 | — |
+| `v8` | Strictly Monotone Cubic S-Curve Calibration (`MonoCubic`, `lam=5e-4`) | 15-Fold Bag | 0.22861 | 0.92143 | 0.73804 | `0.741428348` |
+| **`v9` (This Repo)** | **`4m_10s` + Fold-Clean Semi-Supervised `PLR35_PureDis_10s` + Regularized `SegSlope` + `MonoCubic`** | 15-Fold Bag | **0.22852** | 0.92147 | **0.73814** | Pending Submit |
 
 ---
 
@@ -105,7 +105,7 @@ flowchart LR
 
 ### Rejected `v9` Hypotheses (Controlled 15-Fold & Repeat-0 Evidence)
 
-Every alternative model family, calibration variant, and hyperparameter recipe was tested and cleanly rejected when it failed to beat `v8_base` (`0.73804`) on paired CV:
+Every alternative model family, calibration variant, and hyperparameter recipe was tested and cleanly rejected when it failed to beat `v8_base` (`0.73804`) on paired CV (full logs in [`v9/results.md`](v9/results.md)):
 
 | Hypothesis / Experiment | Scope | Standalone Score | Paired / Stack Delta | Decision |
 |---|---|---:|---|---|
@@ -126,47 +126,43 @@ Every alternative model family, calibration variant, and hyperparameter recipe w
 ## Repository Structure
 
 ```text
-├── ImprovedLiquidityStress_v9.ipynb   # Self-contained v9 notebook (pipeline + visualizations)
-├── ImprovedLiquidityStress_v3.ipynb   # v3 baseline notebook (V4 features + PLR_35 + SegStack)
-├── ImprovedLiquidityStress.ipynb      # v2 notebook (10-fold diverse ensemble)
-├── StarterNotebook.ipynb              # Competition starter notebook (LogReg baseline)
-├── README.md                          # Project overview, results & notebook visualizations
-├── data_dictionary.csv                # Feature definitions for all 184 columns
+├── ImprovedLiquidityStress_v9.ipynb   # Self-contained v9 notebook (full pipeline + visualizations)
+├── README.md                          # Project overview, verified results & visualizations
+├── requirements.txt                   # Python dependencies
+├── data_dictionary.csv                # Feature definitions for all 184 raw columns
+├── .gitignore                         # Ignores raw datasets, virtualenvs & binary caches
 ├── assets/                            # Exported high-res plots from ImprovedLiquidityStress_v9.ipynb
 │   ├── v9_progression_and_ablation.png
 │   ├── v9_calibration_and_roc.png
 │   ├── v9_segment_and_ensemble.png
 │   └── v9_distillation_and_features.png
-├── v9/                                # v9 modular scripts, logs, results ledger & final submissions
-│   ├── diag_deep.py                   # Leak forensics & residual correlation audit
-│   ├── step1_cal_and_knn.py           # MonoPoly5/MonoCubLoc calibration, Kernel k-NN & Free9 stacker
-│   ├── step2_swap_dae_and_hgbc.py     # Unsupervised 70k SwapDAE MLP & HGBC d=2
-│   ├── step3_quick_checks.py          # 4m_10s sweep & L2 residual correction tests
-│   ├── step4_distill_and_plr_tune.py  # Repeat-0 Teacher4 + SWA/Skip/Distill ablation
-│   ├── step5_v4_model_tuning.py       # Repeat-0 Pure OneCycle PLR distillation & GBDT tuning
-│   ├── step5b_catboost_d1.py          # CatBoost depth=1 oblivious stump check
-│   ├── step5c_promote_plr_distill_15f.py # Full 15-fold Teacher4 & PLR35_PureDis_10s training
-│   ├── step6_finalize.py              # Full 15-fold sweep & submission verification
-│   ├── results.md                     # Detailed v9 experiment ledger
-│   ├── logs/                          # Execution logs for every v9 step
-│   ├── sub_1_v9_best.csv              # Primary submission (Bagged CV 0.73814)
-│   ├── sub_2_v9_avgplr.csv            # Secondary submission (Bagged CV 0.73813)
-│   └── sub_3_v9_5m.csv                # Tertiary 5-model submission (Bagged CV 0.73812)
-└── v5/, v6/, v7/, v8/                 # Historical evolution modules, experiment ledgers & submissions
+└── v9/                                # v9 experiment ledger, logs & verified submissions
+    ├── results.md                     # Detailed v9 experiment ledger
+    ├── diag_deep.py                   # Leak forensics & residual correlation audit
+    ├── step1_cal_and_knn.py           # MonoPoly5/MonoCubLoc calibration, Kernel k-NN & Free9 stacker
+    ├── step2_swap_dae_and_hgbc.py     # Unsupervised 70k SwapDAE MLP & HGBC d=2
+    ├── step3_quick_checks.py          # 4m_10s sweep & L2 residual correction tests
+    ├── step4_distill_and_plr_tune.py  # Repeat-0 Teacher4 + SWA/Skip/Distill ablation
+    ├── step5_v4_model_tuning.py       # Repeat-0 Pure OneCycle PLR distillation & GBDT tuning
+    ├── step5b_catboost_d1.py          # CatBoost depth=1 oblivious stump check
+    ├── step5c_promote_plr_distill_15f.py # Full 15-fold Teacher4 & PLR35_PureDis_10s training
+    ├── step6_finalize.py              # Full 15-fold sweep & submission verification
+    ├── cache/v9_manifest.json         # Final candidate metrics & diagnostics manifest
+    ├── logs/                          # Execution logs for every v9 step
+    ├── sub_1_v9_best.csv              # Primary submission (Bagged CV 0.73814)
+    ├── sub_2_v9_avgplr.csv            # Secondary submission (Bagged CV 0.73813)
+    └── sub_3_v9_5m.csv                # Tertiary 5-model submission (Bagged CV 0.73812)
 ```
 
 ---
 
 ## Reproducing the v9 Pipeline
 
-1. **Data Setup**: Place `Train.csv`, `Test.csv`, and `SampleSubmission.csv` from the Zindi competition in the repository root (ignored in git via `.gitignore`).
-2. **Environment**: Python 3.12+ with `numpy`, `pandas`, `scipy`, `scikit-learn`, `lightgbm`, `xgboost`, `torch`, `rtdl_num_embeddings`, `matplotlib`, and `seaborn`.
-3. **Run the Notebook**:
-   - Open [`ImprovedLiquidityStress_v9.ipynb`](ImprovedLiquidityStress_v9.ipynb).
-   - Keep `RUN_FULL_TRAINING = False` to reproduce Stage-2 optimization, forensics, and visualizations from cached fold logits, or set `RUN_FULL_TRAINING = True` to retrain `Teacher4` and `PLR35_PureDis_10s` across all 15 folds (`LinLGB_10s`, `V4_LGB2_10s`, and `V4_XGB1` logits are loaded from `v5/cache/`, generated via `v5/phase2a_part1_trees.py` and `ImprovedLiquidityStress_v3.ipynb`).
-4. **Modular CLI Pipeline (`v9/`)**:
+1. **Data Setup**: Place `Train.csv`, `Test.csv`, and `SampleSubmission.csv` from the Zindi competition in the repository root.
+2. **Install Dependencies**:
    ```bash
-   python v9/diag_deep.py
-   python v9/step5c_promote_plr_distill_15f.py
-   python v9/step6_finalize.py
+   pip install -r requirements.txt
    ```
+3. **Run the Standalone Notebook**:
+   - Open and run [`ImprovedLiquidityStress_v9.ipynb`](ImprovedLiquidityStress_v9.ipynb) end-to-end.
+   - If local cached fold logits are absent (e.g. fresh clone) or `RUN_FULL_TRAINING = True`, the notebook trains all 15 folds (`LinLGB_10s`, `V4_XGB1`, `V4_LGB2_10s`, `PLR_35_10s`, `Teacher4`, and `PLR35_PureDis_10s`), runs Stage-2 optimization (`SegSlope` → `MonoCubic` → `PriorShift`), generates all 4 charts in `assets/`, and exports the validated `v9/` submission CSVs.
